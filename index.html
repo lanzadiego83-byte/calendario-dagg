@@ -31,12 +31,19 @@
         <button onclick="loadData(false)" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50">
           ↻ Ricarica
         </button>
-        <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+        <div id="calViewSwitcher" class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
           <button id="btnViewWeek" onclick="setView('week')" class="px-3 py-1.5 rounded-md font-medium transition-colors">Settimana (Box)</button>
           <button id="btnViewMonth" onclick="setView('month')" class="px-3 py-1.5 rounded-md font-medium transition-colors">Mese Intero</button>
         </div>
+        <button id="btnBackToCal" onclick="setPage('calendar')" class="hidden px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50">
+          ← Torna al Calendario
+        </button>
         <button onclick="openNewModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 text-white hover:bg-teal-800 transition-colors">
           + Nuovo Impegno
+        </button>
+        <button id="btnListaSpesa" onclick="setPage('spesa')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-800 hover:border-teal-600 transition-colors">
+          <span>🛒 Lista Spesa</span>
+          <span id="spesaHeaderBadge" class="px-1.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 tabular-nums">0</span>
         </button>
       </div>
     </header>
@@ -44,74 +51,149 @@
     <!-- Toast -->
     <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg shadow-lg text-xs font-semibold text-white"></div>
 
-    <!-- KPI Strip -->
-    <section class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-      <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
-        <div class="text-xs text-slate-500">Impegni nel periodo</div>
-        <div id="kpiTotal" class="text-xl font-bold mt-0.5 tabular-nums text-slate-900">0</div>
-      </div>
-      <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
-        <div class="text-xs text-slate-500">Completati</div>
-        <div id="kpiDone" class="text-xl font-bold mt-0.5 tabular-nums text-emerald-600">0</div>
-      </div>
-      <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
-        <div class="text-xs text-slate-500">In Corso (Oggi)</div>
-        <div id="kpiProgress" class="text-xl font-bold mt-0.5 tabular-nums text-amber-600">0</div>
-      </div>
-      <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
-        <div class="text-xs text-slate-500">Da Fare</div>
-        <div id="kpiTodo" class="text-xl font-bold mt-0.5 tabular-nums text-blue-600">0</div>
-      </div>
-      <div class="col-span-2 sm:col-span-1 bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
-        <div class="text-xs text-slate-500">Avanzamento</div>
-        <div class="flex items-center gap-2 mt-1.5">
-          <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
-            <div id="kpiBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
-          </div>
-          <span id="kpiPct" class="text-xs font-bold tabular-nums text-slate-700">0%</span>
+    <!-- ===================== SECTION 1: CALENDARIO ===================== -->
+    <div id="pageCalendar" class="space-y-4">
+      <section class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+          <div class="text-xs text-slate-500">Impegni nel periodo</div>
+          <div id="kpiTotal" class="text-xl font-bold mt-0.5 tabular-nums text-slate-900">0</div>
         </div>
-      </div>
-    </section>
-
-    <!-- Controls & Filters -->
-    <section class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="stepPeriod(-1)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs hover:bg-slate-50" title="Precedente">◀</button>
-          <select id="monthSelect" onchange="onMonthChange()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800"></select>
-          <div id="weekSelectWrap" class="flex items-center gap-1.5">
-            <span class="text-xs text-slate-500">Settimana:</span>
-            <select id="weekSelect" onchange="render()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800"></select>
-          </div>
-          <button onclick="stepPeriod(1)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs hover:bg-slate-50" title="Successivo">▶</button>
-          <button onclick="goToday()" class="px-2.5 py-1.5 rounded-lg border border-teal-200 bg-teal-50 text-teal-800 text-xs font-semibold hover:bg-teal-100">Settimana Corrente</button>
+        <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+          <div class="text-xs text-slate-500">Completati</div>
+          <div id="kpiDone" class="text-xl font-bold mt-0.5 tabular-nums text-emerald-600">0</div>
         </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+          <div class="text-xs text-slate-500">In Corso (Oggi)</div>
+          <div id="kpiProgress" class="text-xl font-bold mt-0.5 tabular-nums text-amber-600">0</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+          <div class="text-xs text-slate-500">Da Fare</div>
+          <div id="kpiTodo" class="text-xl font-bold mt-0.5 tabular-nums text-blue-600">0</div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+          <div class="text-xs text-slate-500">Avanzamento</div>
+          <div class="flex items-center gap-2 mt-1.5">
+            <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+              <div id="kpiBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <span id="kpiPct" class="text-xs font-bold tabular-nums text-slate-700">0%</span>
+          </div>
+        </div>
+      </section>
 
+      <section class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="stepPeriod(-1)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs hover:bg-slate-50" title="Precedente">◀</button>
+            <select id="monthSelect" onchange="onMonthChange()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800"></select>
+            <div id="weekSelectWrap" class="flex items-center gap-1.5">
+              <span class="text-xs text-slate-500">Settimana:</span>
+              <select id="weekSelect" onchange="render()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800"></select>
+            </div>
+            <button onclick="stepPeriod(1)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs hover:bg-slate-50" title="Successivo">▶</button>
+            <button onclick="goToday()" class="px-2.5 py-1.5 rounded-lg border border-teal-200 bg-teal-50 text-teal-800 text-xs font-semibold hover:bg-teal-100">Settimana Corrente</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="ownerFilter" onchange="render()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800"></select>
+            <select id="statusFilter" onchange="render()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800">
+              <option value="Tutti">Stato: Tutti</option>
+              <option value="Completato">Completato</option>
+              <option value="In corso">In corso</option>
+              <option value="Da fare">Da fare</option>
+              <option value="Annullato">Annullato</option>
+            </select>
+            <input id="searchInput" oninput="render()" type="text" placeholder="Cerca attività o note..." class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs w-44 sm:w-52" />
+          </div>
+        </div>
+        <div id="categoryPills" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-xs"></div>
+      </section>
+
+      <main id="calendarContainer" class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm"></main>
+    </div>
+
+    <!-- ===================== SECTION 2: LISTA SPESA ===================== -->
+    <div id="pageSpesa" class="hidden space-y-4">
+      <section class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+          <div class="text-xs text-slate-500">Budget Settimanale</div>
+          <div id="spesaKpiSett" class="text-xl font-bold mt-0.5 tabular-nums text-slate-900">€ 0,00</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+          <div class="text-xs text-slate-500">Budget Mensile</div>
+          <div id="spesaKpiMens" class="text-xl font-bold mt-0.5 tabular-nums text-slate-900">€ 0,00</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+          <div class="text-xs text-slate-500">Totale Da Acquistare</div>
+          <div id="spesaKpiDaAcqEur" class="text-xl font-bold mt-0.5 tabular-nums text-amber-600">€ 0,00</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+          <div class="text-xs text-slate-500">Da Acquistare (N.)</div>
+          <div id="spesaKpiDaAcqN" class="text-xl font-bold mt-0.5 tabular-nums text-amber-600">0</div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+          <div class="text-xs text-slate-500">Acquistati (N.)</div>
+          <div id="spesaKpiAcqN" class="text-xl font-bold mt-0.5 tabular-nums text-emerald-600">0</div>
+        </div>
+      </section>
+
+      <section class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
         <div class="flex flex-wrap items-center gap-2">
-          <select id="ownerFilter" onchange="render()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800"></select>
-          <select id="statusFilter" onchange="render()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800">
-            <option value="Tutti">Stato: Tutti</option>
-            <option value="Completato">Completato</option>
-            <option value="In corso">In corso</option>
-            <option value="Da fare">Da fare</option>
-            <option value="Annullato">Annullato</option>
+          <select id="spesaFabFilter" onchange="renderSpesa()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800">
+            <option value="Tutti">Fabbisogno: Tutti</option>
+            <option value="Settimanale">Settimanale</option>
+            <option value="Mensile">Mensile</option>
           </select>
-          <input id="searchInput" oninput="render()" type="text" placeholder="Cerca attività o note..." class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs w-44 sm:w-52" />
+          <select id="spesaCatFilter" onchange="renderSpesa()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800">
+            <option value="Tutte">Categoria: Tutte</option>
+            <option value="Alimentari Freschi">Alimentari Freschi</option>
+            <option value="Dispensa">Dispensa</option>
+            <option value="Bevande">Bevande</option>
+            <option value="Igiene Persona">Igiene Persona</option>
+            <option value="Casa e Pulizia">Casa e Pulizia</option>
+            <option value="Farmacia/Salute">Farmacia/Salute</option>
+            <option value="Altro">Altro</option>
+          </select>
+          <select id="spesaStatoFilter" onchange="renderSpesa()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800">
+            <option value="Tutti">Stato: Tutti</option>
+            <option value="Da acquistare">Da acquistare</option>
+            <option value="Acquistato">Acquistato</option>
+          </select>
+          <input id="spesaSearch" oninput="renderSpesa()" type="text" placeholder="Cerca prodotto..." class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs w-44" />
         </div>
-      </div>
+        <button onclick="openNewSpesaModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 text-white hover:bg-teal-800">
+          + Aggiungi Prodotto
+        </button>
+      </section>
 
-      <div id="categoryPills" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-xs"></div>
-    </section>
+      <section class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs min-w-[700px]">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-500">
+                <th class="p-3 font-semibold">Prodotto / Bene</th>
+                <th class="p-3 font-semibold">Categoria</th>
+                <th class="p-3 font-semibold text-center">Fabbisogno</th>
+                <th class="p-3 font-semibold text-right">Quantità</th>
+                <th class="p-3 font-semibold text-right">Prezzo Unit.</th>
+                <th class="p-3 font-semibold text-right">Totale Stimato</th>
+                <th class="p-3 font-semibold text-center">Stato (clicca)</th>
+                <th class="p-3 font-semibold">Note</th>
+              </tr>
+            </thead>
+            <tbody id="spesaTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
 
-    <!-- Calendar Grid -->
-    <main id="calendarContainer" class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm"></main>
   </div>
 
   <!-- Modal -->
   <div id="modalBackdrop" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50" onclick="if(event.target===this) closeModal()">
     <div class="bg-white border border-slate-200 rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl">
       <div class="flex items-start justify-between gap-2">
-        <h2 id="modalTitle" class="text-base font-bold text-slate-900">Dettaglio Impegno</h2>
+        <h2 id="modalTitle" class="text-base font-bold text-slate-900">Dettaglio</h2>
         <button onclick="closeModal()" class="text-xs text-slate-400 hover:text-slate-700 px-2 py-1">✕</button>
       </div>
       <div id="modalBody" class="space-y-3 text-xs"></div>
@@ -120,8 +202,7 @@
   </div>
 
   <script>
-    // Opzionale: incolla qui l'URL della Web App di Google Apps Script per non doverlo inserire a mano
-    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxfgo7AdM98UzzC1ibqNju-O0J0C6xYfY0xMzlO8bQ_Pc2QExiqHXysK_nMwBLg3iUf/exec";
+    const DEFAULT_GAS_URL = "";
 
     const MONTH_NAMES = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
     const DAY_NAMES = ["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"];
@@ -143,9 +224,36 @@
       "bg-amber-50 text-amber-800 border-amber-200",
     ];
 
+    // Listino prezzi medi indicativi per suggerimento automatico
+    const AVG_PRICE_CATALOG = [
+      { keys: ["latte"], price: 1.45, cat: "Alimentari Freschi", unit: "l" },
+      { keys: ["pane"], price: 3.50, cat: "Alimentari Freschi", unit: "kg" },
+      { keys: ["uova"], price: 2.80, cat: "Alimentari Freschi", unit: "confezioni" },
+      { keys: ["pollo", "petto"], price: 9.90, cat: "Alimentari Freschi", unit: "kg" },
+      { keys: ["carne", "manzo"], price: 14.50, cat: "Alimentari Freschi", unit: "kg" },
+      { keys: ["pesce", "salmone"], price: 16.00, cat: "Alimentari Freschi", unit: "kg" },
+      { keys: ["frutta", "verdura", "mele", "banane", "pomodori", "insalata"], price: 2.60, cat: "Alimentari Freschi", unit: "kg" },
+      { keys: ["formaggio", "parmigiano", "mozzarella"], price: 3.80, cat: "Alimentari Freschi", unit: "pz" },
+      { keys: ["yogurt"], price: 2.20, cat: "Alimentari Freschi", unit: "confezioni" },
+      { keys: ["pasta"], price: 1.50, cat: "Dispensa", unit: "kg" },
+      { keys: ["riso"], price: 2.40, cat: "Dispensa", unit: "kg" },
+      { keys: ["olio"], price: 9.50, cat: "Dispensa", unit: "l" },
+      { keys: ["caffe", "caffè"], price: 3.60, cat: "Dispensa", unit: "confezioni" },
+      { keys: ["biscotti", "cereali"], price: 2.90, cat: "Dispensa", unit: "confezioni" },
+      { keys: ["farina", "zucchero"], price: 1.30, cat: "Dispensa", unit: "kg" },
+      { keys: ["acqua"], price: 2.40, cat: "Bevande", unit: "confezioni" },
+      { keys: ["vino", "birra", "succo"], price: 4.50, cat: "Bevande", unit: "pz" },
+      { keys: ["detersivo", "ammorbidente"], price: 5.90, cat: "Casa e Pulizia", unit: "confezioni" },
+      { keys: ["carta igienica", "scottex"], price: 4.80, cat: "Casa e Pulizia", unit: "confezioni" },
+      { keys: ["shampoo", "bagnoschiuma", "dentifricio", "sapone"], price: 3.10, cat: "Igiene Persona", unit: "pz" },
+      { keys: ["vitamina", "integratore", "tachipirina", "farmacia"], price: 10.50, cat: "Farmacia/Salute", unit: "confezioni" }
+    ];
+
     let events = [];
+    let spesaItems = [];
     let people = ["Diego", "Ambra"];
     let types = Object.keys(TYPE_META);
+    let currentPage = "calendar";
     let viewMode = "week";
     let activeType = "Tutte";
 
@@ -153,24 +261,14 @@
       return localStorage.getItem("dagg_gas_url") || DEFAULT_GAS_URL;
     }
 
-    function toISO(dt) {
-      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
-    }
-
-    function parseISO(str) {
-      const [y, m, d] = str.split("-").map(Number);
-      return new Date(y, m - 1, d);
-    }
-
-    function fmtDDMM(dt) {
-      return `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}`;
-    }
-
+    function toISO(dt) { return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`; }
+    function parseISO(str) { const [y, m, d] = str.split("-").map(Number); return new Date(y, m - 1, d); }
+    function fmtDDMM(dt) { return `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}`; }
+    function fmtEur(n) { return "€ " + Number(n || 0).toFixed(2).replace(".", ","); }
     function getMonday(dt) {
       const copy = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
       const day = copy.getDay();
-      const diff = day === 0 ? -6 : 1 - day;
-      copy.setDate(copy.getDate() + diff);
+      copy.setDate(copy.getDate() + (day === 0 ? -6 : 1 - day));
       return copy;
     }
 
@@ -185,19 +283,223 @@
       setTimeout(() => t.classList.add("hidden"), 3500);
     }
 
+    function setPage(page) {
+      currentPage = page;
+      document.getElementById("pageCalendar").classList.toggle("hidden", page !== "calendar");
+      document.getElementById("pageSpesa").classList.toggle("hidden", page !== "spesa");
+      document.getElementById("calViewSwitcher").classList.toggle("hidden", page !== "calendar");
+      document.getElementById("btnBackToCal").classList.toggle("hidden", page === "calendar");
+      const btnSpesa = document.getElementById("btnListaSpesa");
+      btnSpesa.classList.toggle("border-teal-600", page === "spesa");
+      btnSpesa.classList.toggle("bg-teal-50", page === "spesa");
+      if (page === "spesa") renderSpesa();
+    }
+
+    function updateSpesaHeaderBadge() {
+      const n = spesaItems.filter(i => i.status === "Da acquistare").length;
+      document.getElementById("spesaHeaderBadge").textContent = n;
+    }
+
+    function suggestPriceForProduct(name) {
+      const q = (name || "").trim().toLowerCase();
+      if (!q) return null;
+
+      // 1. Storico personale
+      const hist = spesaItems.filter(i => i.product.toLowerCase().includes(q) || q.includes(i.product.toLowerCase()));
+      if (hist.length > 0) {
+        const avg = hist.reduce((s, i) => s + Number(i.price || 0), 0) / hist.length;
+        return { price: avg.toFixed(2), source: "Media dal tuo storico", cat: hist[0].cat, unit: hist[0].unit };
+      }
+
+      // 2. Listino medio indicativo
+      for (const entry of AVG_PRICE_CATALOG) {
+        if (entry.keys.some(k => q.includes(k))) {
+          return { price: entry.price.toFixed(2), source: "Prezzo medio indicativo", cat: entry.cat, unit: entry.unit };
+        }
+      }
+      return null;
+    }
+
+    function renderSpesa() {
+      updateSpesaHeaderBadge();
+      const settTot = spesaItems.filter(i => i.fab === "Settimanale").reduce((s, i) => s + i.qty * i.price, 0);
+      const mensTot = spesaItems.filter(i => i.fab === "Mensile").reduce((s, i) => s + i.qty * i.price, 0);
+      const daAcqItems = spesaItems.filter(i => i.status === "Da acquistare");
+      const acqItems = spesaItems.filter(i => i.status === "Acquistato");
+      const daAcqEur = daAcqItems.reduce((s, i) => s + i.qty * i.price, 0);
+
+      document.getElementById("spesaKpiSett").textContent = fmtEur(settTot);
+      document.getElementById("spesaKpiMens").textContent = fmtEur(mensTot);
+      document.getElementById("spesaKpiDaAcqEur").textContent = fmtEur(daAcqEur);
+      document.getElementById("spesaKpiDaAcqN").textContent = daAcqItems.length;
+      document.getElementById("spesaKpiAcqN").textContent = acqItems.length;
+
+      const fFab = document.getElementById("spesaFabFilter").value;
+      const fCat = document.getElementById("spesaCatFilter").value;
+      const fSt = document.getElementById("spesaStatoFilter").value;
+      const q = document.getElementById("spesaSearch").value.trim().toLowerCase();
+
+      const filtered = spesaItems
+        .filter(i => fFab === "Tutti" || i.fab === fFab)
+        .filter(i => fCat === "Tutte" || i.cat === fCat)
+        .filter(i => fSt === "Tutti" || i.status === fSt)
+        .filter(i => !q || i.product.toLowerCase().includes(q) || (i.note || "").toLowerCase().includes(q));
+
+      document.getElementById("spesaTableBody").innerHTML = filtered.length ? filtered.map(item => {
+        const isDone = item.status === "Acquistato";
+        const stCls = isDone
+          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+          : "bg-amber-50 text-amber-800 border border-amber-200";
+        const fabCls = item.fab === "Settimanale"
+          ? "bg-blue-50 text-blue-700 border border-blue-200"
+          : "bg-purple-50 text-purple-700 border border-purple-200";
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 font-semibold ${isDone ? 'line-through opacity-60' : ''}">${item.product}</td>
+            <td class="p-3 text-slate-500">${item.cat}</td>
+            <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full font-medium ${fabCls}">${item.fab}</span></td>
+            <td class="p-3 text-right tabular-nums">${item.qty} ${item.unit}</td>
+            <td class="p-3 text-right tabular-nums">${fmtEur(item.price)}</td>
+            <td class="p-3 text-right font-bold tabular-nums">${fmtEur(item.qty * item.price)}</td>
+            <td class="p-3 text-center">
+              <button onclick="toggleSpesaStatus(${item.row})" class="px-2.5 py-1 rounded-full font-semibold ${stCls} hover:opacity-80">
+                ${item.status}
+              </button>
+            </td>
+            <td class="p-3 text-slate-500">${item.note || "—"}</td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="8" class="p-6 text-center text-slate-400 italic">Nessun prodotto trovato</td></tr>`;
+    }
+
+    async function toggleSpesaStatus(rowId) {
+      const url = getGasUrl();
+      if (!url) { openConfigModal(); return; }
+      const item = spesaItems.find(i => i.row === rowId);
+      if (!item) return;
+      const newStatus = item.status === "Da acquistare" ? "Acquistato" : "Da acquistare";
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          body: JSON.stringify({ action: "update_spesa", row: rowId, status: newStatus })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        showToast(`Stato aggiornato: ${newStatus}`);
+        await loadData(false);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function openNewSpesaModal() {
+      document.getElementById("modalTitle").textContent = "Aggiungi Prodotto (Lista Spesa)";
+      document.getElementById("modalBody").innerHTML = `
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-slate-500 mb-1">Prodotto / Bene</label>
+            <input id="spProd" oninput="onProductInput()" type="text" placeholder="Es. Latte, Olio, Detersivo..." class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <div id="spPriceHint" class="text-xs text-teal-700 mt-1 hidden"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-slate-500 mb-1">Categoria</label>
+              <select id="spCat" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+                <option>Alimentari Freschi</option><option>Dispensa</option><option>Bevande</option>
+                <option>Igiene Persona</option><option>Casa e Pulizia</option><option>Farmacia/Salute</option><option>Altro</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-1">Fabbisogno</label>
+              <select id="spFab" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+                <option>Settimanale</option><option>Mensile</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-slate-500 mb-1">Quantità</label>
+              <input id="spQty" type="number" step="0.5" value="1" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-1">Unità</label>
+              <select id="spUnit" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+                <option>pz</option><option>kg</option><option>g</option><option>l</option><option>ml</option><option>confezioni</option><option>altro</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-1">Prezzo Unit. (€)</label>
+              <input id="spPrice" type="number" step="0.05" value="" placeholder="0.00" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Note</label>
+            <input id="spNote" type="text" placeholder="Es. Supermercato / Marca..." class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+      `;
+      document.getElementById("modalFooter").innerHTML = `
+        <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs">Annulla</button>
+        <button onclick="createNewSpesa()" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800">Salva su Google Sheet</button>
+      `;
+      showModal();
+    }
+
+    function onProductInput() {
+      const name = document.getElementById("spProd").value;
+      const hintEl = document.getElementById("spPriceHint");
+      const sug = suggestPriceForProduct(name);
+      if (sug) {
+        document.getElementById("spPrice").value = sug.price;
+        document.getElementById("spCat").value = sug.cat;
+        document.getElementById("spUnit").value = sug.unit;
+        hintEl.textContent = `💡 Prezzo medio suggerito: € ${sug.price.replace(".", ",")} (${sug.source})`;
+        hintEl.classList.remove("hidden");
+      } else {
+        hintEl.classList.add("hidden");
+      }
+    }
+
+    async function createNewSpesa() {
+      const url = getGasUrl();
+      if (!url) { openConfigModal(); return; }
+      const product = document.getElementById("spProd").value.trim();
+      if (!product) return;
+      const payload = {
+        action: "add_spesa",
+        product,
+        cat: document.getElementById("spCat").value,
+        fab: document.getElementById("spFab").value,
+        qty: parseFloat(document.getElementById("spQty").value) || 1,
+        unit: document.getElementById("spUnit").value,
+        price: parseFloat(document.getElementById("spPrice").value) || 0,
+        status: "Da acquistare",
+        note: document.getElementById("spNote").value.trim()
+      };
+      try {
+        const res = await fetch(url, { method: "POST", body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        closeModal();
+        showToast("Prodotto aggiunto alla Lista Spesa");
+        await loadData(false);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // ---- Calendar logic ----
     function computeStatus(ev) {
       if (ev.manualStatus) return ev.manualStatus;
       if (ev.date < TODAY) return "Completato";
       if (ev.date === TODAY) return "In corso";
       return "Da fare";
     }
-
     function ownerBadge(owner) {
       if (!owner) return "";
       const idx = Math.max(0, people.indexOf(owner)) % OWNER_COLORS.length;
       return `<span class="px-2 py-0.5 rounded-full text-xs font-semibold border ${OWNER_COLORS[idx]}">${owner}</span>`;
     }
-
     function statusBadge(st) {
       const map = {
         "Completato": "bg-emerald-50 text-emerald-700 border border-emerald-200",
@@ -207,7 +509,6 @@
       };
       return `<span class="text-xs px-1.5 py-0.5 rounded font-medium ${map[st] || ""}">${st}</span>`;
     }
-
     function populateMonths() {
       const sel = document.getElementById("monthSelect");
       const prev = sel.value;
@@ -218,17 +519,13 @@
         ymSet.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
       }
       events.forEach(e => { if (e.date) ymSet.add(e.date.slice(0, 7)); });
-
       const sorted = [...ymSet].sort();
       sel.innerHTML = sorted.map(ym => {
         const [y, m] = ym.split("-").map(Number);
         return `<option value="${ym}">${MONTH_NAMES[m - 1]} ${y}</option>`;
       }).join("");
-
-      if (prev && sorted.includes(prev)) sel.value = prev;
-      else sel.value = TODAY.slice(0, 7);
+      sel.value = (prev && sorted.includes(prev)) ? prev : TODAY.slice(0, 7);
     }
-
     function populateWeeksForMonth(ym) {
       const [y, m] = ym.split("-").map(Number);
       const firstDay = new Date(y, m - 1, 1);
@@ -237,22 +534,18 @@
       const sel = document.getElementById("weekSelect");
       const prevVal = sel.value;
       sel.innerHTML = "";
-
       while (cur <= lastDay) {
-        const sun = new Date(cur);
-        sun.setDate(sun.getDate() + 6);
+        const sun = new Date(cur); sun.setDate(sun.getDate() + 6);
         const opt = document.createElement("option");
         opt.value = toISO(cur);
         opt.textContent = `${fmtDDMM(cur)} - ${fmtDDMM(sun)}`;
         sel.appendChild(opt);
         cur.setDate(cur.getDate() + 7);
       }
-
       const todayMon = toISO(getMonday(parseISO(TODAY)));
       if ([...sel.options].some(o => o.value === prevVal)) sel.value = prevVal;
       else if ([...sel.options].some(o => o.value === todayMon)) sel.value = todayMon;
     }
-
     function populateOwners() {
       const sel = document.getElementById("ownerFilter");
       const prev = sel.value || "Tutti";
@@ -260,21 +553,16 @@
         people.map(p => `<option value="${p}">${p}</option>`).join("");
       if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
     }
-
     function renderCategoryPills() {
       const container = document.getElementById("categoryPills");
-      const allTypes = ["Tutte", ...types];
-      container.innerHTML = allTypes.map(t => {
+      container.innerHTML = ["Tutte", ...types].map(t => {
         const isActive = activeType === t;
         const meta = TYPE_META[t];
         const dot = meta ? `<span class="w-2 h-2 rounded-full ${meta.dot}"></span>` : "";
-        const cls = isActive
-          ? "bg-teal-700 text-white border-transparent"
-          : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100";
+        const cls = isActive ? "bg-teal-700 text-white border-transparent" : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100";
         return `<button onclick="activeType='${t}'; renderCategoryPills(); render();" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-medium transition-colors ${cls}">${dot}${t}</button>`;
       }).join("");
     }
-
     function setView(mode) {
       viewMode = mode;
       const bw = document.getElementById("btnViewWeek");
@@ -286,47 +574,24 @@
       document.getElementById("weekSelectWrap").style.display = mode === "week" ? "flex" : "none";
       render();
     }
-
-    function onMonthChange() {
-      populateWeeksForMonth(document.getElementById("monthSelect").value);
-      render();
-    }
-
+    function onMonthChange() { populateWeeksForMonth(document.getElementById("monthSelect").value); render(); }
     function stepPeriod(dir) {
       if (viewMode === "week") {
         const sel = document.getElementById("weekSelect");
         const idx = sel.selectedIndex + dir;
-        if (idx >= 0 && idx < sel.options.length) {
-          sel.selectedIndex = idx;
-          render();
-        } else {
-          const ms = document.getElementById("monthSelect");
-          const mIdx = ms.selectedIndex + dir;
-          if (mIdx >= 0 && mIdx < ms.options.length) {
-            ms.selectedIndex = mIdx;
-            populateWeeksForMonth(ms.value);
-            sel.selectedIndex = dir > 0 ? 0 : sel.options.length - 1;
-            render();
-          }
-        }
+        if (idx >= 0 && idx < sel.options.length) { sel.selectedIndex = idx; render(); }
       } else {
         const ms = document.getElementById("monthSelect");
         const mIdx = ms.selectedIndex + dir;
-        if (mIdx >= 0 && mIdx < ms.options.length) {
-          ms.selectedIndex = mIdx;
-          populateWeeksForMonth(ms.value);
-          render();
-        }
+        if (mIdx >= 0 && mIdx < ms.options.length) { ms.selectedIndex = mIdx; populateWeeksForMonth(ms.value); render(); }
       }
     }
-
     function goToday() {
       document.getElementById("monthSelect").value = TODAY.slice(0, 7);
       populateWeeksForMonth(TODAY.slice(0, 7));
       document.getElementById("weekSelect").value = toISO(getMonday(parseISO(TODAY)));
       render();
     }
-
     function filteredEvents(startISO, endISO) {
       const stFilter = document.getElementById("statusFilter").value;
       const ownFilter = document.getElementById("ownerFilter").value;
@@ -339,7 +604,6 @@
         .filter(ev => !q || ev.title.toLowerCase().includes(q) || ev.owner.toLowerCase().includes(q) || ev.note.toLowerCase().includes(q))
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     }
-
     function updateKPIs(list) {
       const total = list.length;
       const done = list.filter(e => computeStatus(e) === "Completato").length;
@@ -348,7 +612,6 @@
       const canc = list.filter(e => computeStatus(e) === "Annullato").length;
       const denom = total - canc;
       const pct = denom > 0 ? Math.round((done / denom) * 100) : 0;
-
       document.getElementById("kpiTotal").textContent = total;
       document.getElementById("kpiDone").textContent = done;
       document.getElementById("kpiProgress").textContent = prog;
@@ -356,113 +619,59 @@
       document.getElementById("kpiPct").textContent = `${pct}%`;
       document.getElementById("kpiBar").style.width = `${pct}%`;
     }
-
     function render() {
       const container = document.getElementById("calendarContainer");
       if (viewMode === "week") {
         const monISO = document.getElementById("weekSelect").value;
         if (!monISO) return;
-        const mon = parseISO(monISO);
-        const sun = new Date(mon);
-        sun.setDate(sun.getDate() + 6);
+        const mon = parseISO(monISO); const sun = new Date(mon); sun.setDate(sun.getDate() + 6);
         const list = filteredEvents(toISO(mon), toISO(sun));
         updateKPIs(list);
-
         let colsHtml = "";
         for (let i = 0; i < 7; i++) {
-          const d = new Date(mon);
-          d.setDate(d.getDate() + i);
-          const iso = toISO(d);
-          const isToday = iso === TODAY;
+          const d = new Date(mon); d.setDate(d.getDate() + i);
+          const iso = toISO(d); const isToday = iso === TODAY;
           const dayEvs = list.filter(e => e.date === iso);
-
-          const cards = dayEvs.length
-            ? dayEvs.map(ev => {
-                const st = computeStatus(ev);
-                const meta = TYPE_META[ev.type] || TYPE_META["Altro"];
-                return `
-                  <div onclick="openDetailModal(${ev.row})" class="cursor-pointer rounded-lg border border-slate-200 bg-white p-2.5 hover:border-teal-500 hover:shadow-sm transition-all space-y-1.5 ${st === 'Annullato' ? 'opacity-60' : ''}" style="border-left: 4px solid ${meta.color};">
-                    <div class="flex items-center justify-between gap-1 text-xs">
-                      <span class="font-bold tabular-nums text-slate-800">${ev.time}</span>
-                      ${statusBadge(st)}
-                    </div>
-                    <div class="text-xs font-semibold leading-snug text-slate-900 ${st === 'Annullato' ? 'line-through' : ''}">${ev.title}</div>
-                    <div class="flex items-center justify-between gap-1 text-xs text-slate-500">
-                      <span class="truncate">${ev.type}</span>
-                      ${ownerBadge(ev.owner)}
-                    </div>
-                  </div>
-                `;
-              }).join("")
-            : `<div class="h-full min-h-[120px] flex items-center justify-center text-xs text-slate-400 italic">Nessun impegno</div>`;
-
+          const cards = dayEvs.length ? dayEvs.map(ev => {
+            const st = computeStatus(ev); const meta = TYPE_META[ev.type] || TYPE_META["Altro"];
+            return `
+              <div onclick="openDetailModal(${ev.row})" class="cursor-pointer rounded-lg border border-slate-200 bg-white p-2.5 hover:border-teal-500 hover:shadow-sm transition-all space-y-1.5 ${st === 'Annullato' ? 'opacity-60' : ''}" style="border-left: 4px solid ${meta.color};">
+                <div class="flex items-center justify-between gap-1 text-xs"><span class="font-bold tabular-nums text-slate-800">${ev.time}</span>${statusBadge(st)}</div>
+                <div class="text-xs font-semibold leading-snug text-slate-900 ${st === 'Annullato' ? 'line-through' : ''}">${ev.title}</div>
+                <div class="flex items-center justify-between gap-1 text-xs text-slate-500"><span class="truncate">${ev.type}</span>${ownerBadge(ev.owner)}</div>
+              </div>`;
+          }).join("") : `<div class="h-full min-h-[120px] flex items-center justify-center text-xs text-slate-400 italic">Nessun impegno</div>`;
           colsHtml += `
             <div class="flex flex-col border-b sm:border-b-0 sm:border-r last:border-r-0 border-slate-200 min-w-0 ${isToday ? 'bg-teal-50/40' : 'bg-slate-50/40'}">
               <div class="px-3 py-2.5 border-b border-slate-200 flex items-center justify-between ${isToday ? 'bg-teal-700 text-white' : 'bg-slate-100/80 text-slate-800'}">
-                <div>
-                  <div class="text-xs font-bold">${DAY_NAMES[i]}</div>
-                  <div class="text-xs opacity-85">${fmtDDMM(d)}</div>
-                </div>
+                <div><div class="text-xs font-bold">${DAY_NAMES[i]}</div><div class="text-xs opacity-85">${fmtDDMM(d)}</div></div>
                 ${isToday ? '<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-white text-teal-800">OGGI</span>' : `<span class="text-xs opacity-75">${dayEvs.length}</span>`}
               </div>
               <div class="p-2.5 space-y-2 flex-1 min-h-[280px] cal-box-scroll">${cards}</div>
-            </div>
-          `;
+            </div>`;
         }
         container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7">${colsHtml}</div>`;
       } else {
         const ym = document.getElementById("monthSelect").value;
         const [y, m] = ym.split("-").map(Number);
-        const firstDay = new Date(y, m - 1, 1);
-        const lastDay = new Date(y, m, 0);
-        const gridStart = getMonday(firstDay);
-        const gridEnd = new Date(lastDay);
-        const endDay = gridEnd.getDay();
-        if (endDay !== 0) gridEnd.setDate(gridEnd.getDate() + (7 - endDay));
-
-        const monthList = filteredEvents(toISO(firstDay), toISO(lastDay));
-        updateKPIs(monthList);
+        const firstDay = new Date(y, m - 1, 1); const lastDay = new Date(y, m, 0);
+        const gridStart = getMonday(firstDay); const gridEnd = new Date(lastDay);
+        if (gridEnd.getDay() !== 0) gridEnd.setDate(gridEnd.getDate() + (7 - gridEnd.getDay()));
+        updateKPIs(filteredEvents(toISO(firstDay), toISO(lastDay)));
         const allGridEvents = filteredEvents(toISO(gridStart), toISO(gridEnd));
-
         let headerHtml = DAY_SHORT.map(d => `<div class="py-2 text-center text-xs font-bold border-b border-r last:border-r-0 border-slate-200 bg-slate-100 text-slate-700">${d}</div>`).join("");
-        let cellsHtml = "";
-        const cur = new Date(gridStart);
+        let cellsHtml = ""; const cur = new Date(gridStart);
         while (cur <= gridEnd) {
-          const iso = toISO(cur);
-          const inMonth = cur.getMonth() === (m - 1);
-          const isToday = iso === TODAY;
+          const iso = toISO(cur); const inMonth = cur.getMonth() === (m - 1); const isToday = iso === TODAY;
           const dayEvs = allGridEvents.filter(e => e.date === iso);
-
           const chips = dayEvs.map(ev => {
-            const st = computeStatus(ev);
-            const meta = TYPE_META[ev.type] || TYPE_META["Altro"];
-            return `
-              <div onclick="openDetailModal(${ev.row})" class="cursor-pointer px-1.5 py-1 rounded text-xs truncate bg-white border border-slate-200 hover:border-teal-500 ${st === 'Annullato' ? 'opacity-50 line-through' : ''}" style="border-left: 3px solid ${meta.color};" title="${ev.time} - ${ev.title} (${ev.owner})">
-                <span class="font-bold tabular-nums">${ev.time}</span> · <span class="font-semibold">${ev.owner ? ev.owner[0] : ""}</span> · ${ev.title}
-              </div>
-            `;
+            const st = computeStatus(ev); const meta = TYPE_META[ev.type] || TYPE_META["Altro"];
+            return `<div onclick="openDetailModal(${ev.row})" class="cursor-pointer px-1.5 py-1 rounded text-xs truncate bg-white border border-slate-200 hover:border-teal-500 ${st === 'Annullato' ? 'opacity-50 line-through' : ''}" style="border-left: 3px solid ${meta.color};"><span class="font-bold tabular-nums">${ev.time}</span> · <span class="font-semibold">${ev.owner ? ev.owner[0] : ""}</span> · ${ev.title}</div>`;
           }).join("");
-
-          cellsHtml += `
-            <div class="min-h-[110px] p-1.5 border-b border-r border-slate-200 flex flex-col gap-1 ${!inMonth ? 'opacity-45 bg-slate-100/60' : 'bg-white'} ${isToday ? 'ring-2 ring-inset ring-teal-600 bg-teal-50/30' : ''}">
-              <div class="flex items-center justify-between text-xs px-1">
-                <span class="font-bold ${isToday ? 'px-1.5 py-0.5 rounded bg-teal-700 text-white' : 'text-slate-700'}">${cur.getDate()}</span>
-                ${dayEvs.length ? `<span class="text-xs text-slate-400">${dayEvs.length}</span>` : ''}
-              </div>
-              <div class="space-y-1 overflow-y-auto max-h-[85px] cal-box-scroll">${chips}</div>
-            </div>
-          `;
+          cellsHtml += `<div class="min-h-[110px] p-1.5 border-b border-r border-slate-200 flex flex-col gap-1 ${!inMonth ? 'opacity-45 bg-slate-100/60' : 'bg-white'} ${isToday ? 'ring-2 ring-inset ring-teal-600 bg-teal-50/30' : ''}"><div class="flex items-center justify-between text-xs px-1"><span class="font-bold ${isToday ? 'px-1.5 py-0.5 rounded bg-teal-700 text-white' : 'text-slate-700'}">${cur.getDate()}</span>${dayEvs.length ? `<span class="text-xs text-slate-400">${dayEvs.length}</span>` : ''}</div><div class="space-y-1 overflow-y-auto max-h-[85px] cal-box-scroll">${chips}</div></div>`;
           cur.setDate(cur.getDate() + 1);
         }
-
-        container.innerHTML = `
-          <div class="overflow-x-auto">
-            <div class="min-w-[680px]">
-              <div class="grid grid-cols-7">${headerHtml}</div>
-              <div class="grid grid-cols-7">${cellsHtml}</div>
-            </div>
-          </div>
-        `;
+        container.innerHTML = `<div class="overflow-x-auto"><div class="min-w-[680px]"><div class="grid grid-cols-7">${headerHtml}</div><div class="grid grid-cols-7">${cellsHtml}</div></div></div>`;
       }
     }
 
@@ -470,21 +679,16 @@
       const current = getGasUrl();
       document.getElementById("modalTitle").textContent = "Collega Google Apps Script";
       document.getElementById("modalBody").innerHTML = `
-        <p class="text-slate-600 leading-relaxed">
-          Incolla qui l'URL della Web App generata da <strong>Estensioni → Apps Script → Implementa</strong> sul tuo Google Sheet.
-        </p>
+        <p class="text-slate-600 leading-relaxed">Incolla qui l'URL della Web App generata da <strong>Google Apps Script</strong>.</p>
         <div>
           <label class="block text-slate-500 mb-1">URL Web App Google Apps Script:</label>
           <input id="gasUrlInput" type="url" value="${current}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
-        </div>
-      `;
+        </div>`;
       document.getElementById("modalFooter").innerHTML = `
         <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs">Annulla</button>
-        <button onclick="saveGasUrl()" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800">Salva e Carica</button>
-      `;
+        <button onclick="saveGasUrl()" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800">Salva e Carica</button>`;
       showModal();
     }
-
     async function saveGasUrl() {
       const url = document.getElementById("gasUrlInput").value.trim();
       if (!url) return;
@@ -494,8 +698,7 @@
     }
 
     function openDetailModal(rowId) {
-      const ev = events.find(e => e.row === rowId);
-      if (!ev) return;
+      const ev = events.find(e => e.row === rowId); if (!ev) return;
       const st = computeStatus(ev);
       document.getElementById("modalTitle").textContent = ev.title;
       document.getElementById("modalBody").innerHTML = `
@@ -506,161 +709,71 @@
           <div><span class="text-slate-500">In carico a:</span> ${ownerBadge(ev.owner)}</div>
           <div class="col-span-2"><span class="text-slate-500">Stato attuale:</span> ${statusBadge(st)}</div>
         </div>
-        <div>
-          <label class="block text-slate-500 mb-1">Note:</label>
-          <input id="modalNoteInput" type="text" value="${ev.note.replace(/"/g, '&quot;')}" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
-        </div>
+        <div><label class="block text-slate-500 mb-1">Note:</label><input id="modalNoteInput" type="text" value="${ev.note.replace(/"/g, '&quot;')}" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" /></div>
         <div class="grid grid-cols-2 gap-2 pt-1">
-          <div>
-            <label class="block text-slate-500 mb-1">In carico a:</label>
-            <select id="modalOwnerSelect" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
-              ${people.map(p => `<option value="${p}" ${ev.owner === p ? "selected" : ""}>${p}</option>`).join("")}
-            </select>
-          </div>
-          <div>
-            <label class="block text-slate-500 mb-1">Stato Manuale:</label>
-            <select id="modalStatusSelect" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
-              <option value="" ${ev.manualStatus === "" ? "selected" : ""}>Automatico (da data)</option>
-              <option value="Completato" ${ev.manualStatus === "Completato" ? "selected" : ""}>Completato</option>
-              <option value="In corso" ${ev.manualStatus === "In corso" ? "selected" : ""}>In corso</option>
-              <option value="Da fare" ${ev.manualStatus === "Da fare" ? "selected" : ""}>Da fare</option>
-              <option value="Annullato" ${ev.manualStatus === "Annullato" ? "selected" : ""}>Annullato</option>
-            </select>
-          </div>
-        </div>
-      `;
-      document.getElementById("modalFooter").innerHTML = `
-        <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs">Chiudi</button>
-        <button onclick="saveEventChanges(${ev.row})" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800">Salva su Google Sheet</button>
-      `;
+          <div><label class="block text-slate-500 mb-1">In carico a:</label><select id="modalOwnerSelect" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">${people.map(p => `<option value="${p}" ${ev.owner === p ? "selected" : ""}>${p}</option>`).join("")}</select></div>
+          <div><label class="block text-slate-500 mb-1">Stato Manuale:</label><select id="modalStatusSelect" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs"><option value="" ${ev.manualStatus === "" ? "selected" : ""}>Automatico (da data)</option><option value="Completato" ${ev.manualStatus === "Completato" ? "selected" : ""}>Completato</option><option value="In corso" ${ev.manualStatus === "In corso" ? "selected" : ""}>In corso</option><option value="Da fare" ${ev.manualStatus === "Da fare" ? "selected" : ""}>Da fare</option><option value="Annullato" ${ev.manualStatus === "Annullato" ? "selected" : ""}>Annullato</option></select></div>
+        </div>`;
+      document.getElementById("modalFooter").innerHTML = `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs">Chiudi</button><button onclick="saveEventChanges(${ev.row})" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800">Salva su Google Sheet</button>`;
       showModal();
     }
-
     async function saveEventChanges(rowId) {
-      const url = getGasUrl();
-      if (!url) { openConfigModal(); return; }
-      const owner = document.getElementById("modalOwnerSelect").value;
-      const manualStatus = document.getElementById("modalStatusSelect").value;
-      const note = document.getElementById("modalNoteInput").value;
+      const url = getGasUrl(); if (!url) { openConfigModal(); return; }
       try {
-        const res = await fetch(url, {
-          method: "POST",
-          body: JSON.stringify({ action: "update", row: rowId, owner, manualStatus, note })
-        });
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
-        closeModal();
-        showToast("Impegno aggiornato su Google Sheet");
-        await loadData(false);
-      } catch (err) {
-        showToast(err.message, true);
-      }
+        const res = await fetch(url, { method: "POST", body: JSON.stringify({ action: "update", row: rowId, owner: document.getElementById("modalOwnerSelect").value, manualStatus: document.getElementById("modalStatusSelect").value, note: document.getElementById("modalNoteInput").value }) });
+        const data = await res.json(); if (data.error) throw new Error(data.error);
+        closeModal(); showToast("Impegno aggiornato su Google Sheet"); await loadData(false);
+      } catch (err) { showToast(err.message, true); }
     }
-
     function openNewModal() {
       document.getElementById("modalTitle").textContent = "Nuovo Impegno";
       document.getElementById("modalBody").innerHTML = `
         <div class="space-y-2.5">
-          <div>
-            <label class="block text-slate-500 mb-1">Attività / Impegno</label>
-            <input id="newTitle" type="text" placeholder="Es. Visita medica / Riunione" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          <div><label class="block text-slate-500 mb-1">Attività / Impegno</label><input id="newTitle" type="text" placeholder="Es. Visita medica / Riunione" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-slate-500 mb-1">Data</label><input id="newDate" type="date" value="${TODAY}" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" /></div>
+            <div><label class="block text-slate-500 mb-1">Ora</label><input id="newTime" type="time" value="10:00" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" /></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-slate-500 mb-1">Data</label>
-              <input id="newDate" type="date" value="${TODAY}" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
-            </div>
-            <div>
-              <label class="block text-slate-500 mb-1">Ora</label>
-              <input id="newTime" type="time" value="10:00" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
-            </div>
+            <div><label class="block text-slate-500 mb-1">Tipologia</label><select id="newType" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">${types.map(t => `<option value="${t}">${t}</option>`).join("")}</select></div>
+            <div><label class="block text-slate-500 mb-1">In carico a</label><select id="newOwner" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">${people.map(p => `<option value="${p}">${p}</option>`).join("")}</select></div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-slate-500 mb-1">Tipologia</label>
-              <select id="newType" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
-                ${types.map(t => `<option value="${t}">${t}</option>`).join("")}
-              </select>
-            </div>
-            <div>
-              <label class="block text-slate-500 mb-1">In carico a</label>
-              <select id="newOwner" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
-                ${people.map(p => `<option value="${p}">${p}</option>`).join("")}
-              </select>
-            </div>
-          </div>
-          <div>
-            <label class="block text-slate-500 mb-1">Note</label>
-            <input id="newNote" type="text" placeholder="Dettagli aggiuntivi..." class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
-          </div>
-        </div>
-      `;
-      document.getElementById("modalFooter").innerHTML = `
-        <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs">Annulla</button>
-        <button onclick="createNewEvent()" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800">Salva su Google Sheet</button>
-      `;
+          <div><label class="block text-slate-500 mb-1">Note</label><input id="newNote" type="text" placeholder="Dettagli aggiuntivi..." class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" /></div>
+        </div>`;
+      document.getElementById("modalFooter").innerHTML = `<button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs">Annulla</button><button onclick="createNewEvent()" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800">Salva su Google Sheet</button>`;
       showModal();
     }
-
     async function createNewEvent() {
-      const url = getGasUrl();
-      if (!url) { openConfigModal(); return; }
-      const title = document.getElementById("newTitle").value.trim();
-      if (!title) return;
-      const payload = {
-        action: "add",
-        date: document.getElementById("newDate").value || TODAY,
-        time: document.getElementById("newTime").value || "09:00",
-        type: document.getElementById("newType").value,
-        title,
-        owner: document.getElementById("newOwner").value,
-        note: document.getElementById("newNote").value.trim()
-      };
+      const url = getGasUrl(); if (!url) { openConfigModal(); return; }
+      const title = document.getElementById("newTitle").value.trim(); if (!title) return;
       try {
-        const res = await fetch(url, { method: "POST", body: JSON.stringify(payload) });
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
-        closeModal();
-        showToast("Nuovo impegno salvato su Google Sheet");
-        await loadData(false);
-      } catch (err) {
-        showToast(err.message, true);
-      }
+        const res = await fetch(url, { method: "POST", body: JSON.stringify({ action: "add", date: document.getElementById("newDate").value || TODAY, time: document.getElementById("newTime").value || "09:00", type: document.getElementById("newType").value, title, owner: document.getElementById("newOwner").value, note: document.getElementById("newNote").value.trim() }) });
+        const data = await res.json(); if (data.error) throw new Error(data.error);
+        closeModal(); showToast("Nuovo impegno salvato su Google Sheet"); await loadData(false);
+      } catch (err) { showToast(err.message, true); }
     }
 
-    function showModal() {
-      const m = document.getElementById("modalBackdrop");
-      m.classList.remove("hidden");
-      m.classList.add("flex");
-    }
-
-    function closeModal() {
-      const m = document.getElementById("modalBackdrop");
-      m.classList.add("hidden");
-      m.classList.remove("flex");
-    }
+    function showModal() { const m = document.getElementById("modalBackdrop"); m.classList.remove("hidden"); m.classList.add("flex"); }
+    function closeModal() { const m = document.getElementById("modalBackdrop"); m.classList.add("hidden"); m.classList.remove("flex"); }
 
     async function loadData(resetToCurrentWeek = true) {
       const url = getGasUrl();
       if (!url) {
         document.getElementById("sourceInfo").textContent = "Nessun Google Sheet collegato. Clicca '⚙ Collega Sheet' per inserire l'URL di Apps Script.";
-        populateMonths();
-        populateWeeksForMonth(TODAY.slice(0, 7));
+        populateMonths(); populateWeeksForMonth(TODAY.slice(0, 7));
         document.getElementById("weekSelect").value = toISO(getMonday(parseISO(TODAY)));
-        populateOwners();
-        renderCategoryPills();
-        setView(viewMode);
+        populateOwners(); renderCategoryPills(); updateSpesaHeaderBadge(); setView(viewMode);
         return;
       }
-
       try {
         const res = await fetch(url);
         const data = await res.json();
         if (data.error) throw new Error(data.error);
         events = data.events || [];
+        spesaItems = data.spesaItems || [];
         if (data.people && data.people.length) people = data.people;
         if (data.types && data.types.length) types = data.types;
-        document.getElementById("sourceInfo").textContent = `Sincronizzato con ${data.source || "Google Sheets"} (${events.length} impegni)`;
+        document.getElementById("sourceInfo").textContent = `Sincronizzato con ${data.source || "Google Sheets"} (${events.length} impegni · ${spesaItems.length} prodotti)`;
 
         populateMonths();
         if (resetToCurrentWeek) {
@@ -670,9 +783,9 @@
         } else {
           populateWeeksForMonth(document.getElementById("monthSelect").value);
         }
-        populateOwners();
-        renderCategoryPills();
+        populateOwners(); renderCategoryPills(); updateSpesaHeaderBadge();
         setView(viewMode);
+        if (currentPage === "spesa") renderSpesa();
       } catch (err) {
         showToast("Errore connessione Google Sheet: " + err.message, true);
       }
