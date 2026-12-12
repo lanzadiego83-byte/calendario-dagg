@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendario DAGG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .cal-box-scroll::-webkit-scrollbar { width: 5px; }
+    .cal-box-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased p-4 sm:p-6">
+  <div class="max-w-7xl mx-auto space-y-4">
+
+    <!-- Header -->
+    <header class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm">
+      <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Calendario DAGG</h1>
+          <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">Condiviso · Excel Sync</span>
+          <span id="todayBadge" class="text-xs text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full"></span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">
+          Collegato a <span class="font-medium text-slate-700">Pianificatore_Settimanale_e_Lista_Spesa.xlsx</span>
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="loadData()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50">
+          ↻ Ricarica Excel
+        </button>
+        <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+          <button id="btnViewWeek" onclick="setView('week')" class="px-3 py-1.5 rounded-md font-medium transition-colors">Settimana (Box)</button>
+          <button id="btnViewMonth" onclick="setView('month')" class="px-3 py-1.5 rounded-md font-medium transition-colors">Mese Intero</button>
+        </div>
+        <button onclick="openNewModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 text-white hover:bg-teal-800 transition-colors">
+          + Nuovo Impegno
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg shadow-lg text-xs font-semibold text-white"></div>
+
+    <!-- KPI Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+        <div class="text-xs text-slate-500">Impegni nel periodo</div>
+        <div id="kpiTotal" class="text-xl font-bold mt-0.5 tabular-nums text-slate-900">0</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+        <div class="text-xs text-slate-500">Completati</div>
+        <div id="kpiDone" class="text-xl font-bold mt-0.5 tabular-nums text-emerald-600">0</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+        <div class="text-xs text-slate-500">In Corso (Oggi)</div>
+        <div id="kpiProgress" class="text-xl font-bold mt-0.5 tabular-nums text-amber-600">0</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+        <div class="text-xs text-slate-500">Da Fare</div>
+        <div id="kpiTodo" class="text-xl font-bold mt-0.5 tabular-nums text-blue-600">0</div>
+      </div>
+      <div class="col-span-2 sm:col-span-1 bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+        <div class="text-xs text-slate-500">Avanzamento</div>
+        <div class="flex items-center gap-2 mt-1.5">
+          <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+            <div id="kpiBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="kpiPct" class="text-xs font-bold tabular-nums text-slate-700">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls & Filters -->
+    <section class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="stepPeriod(-1)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs hover:bg-slate-50" title="Precedente">◀</button>
+          <select id="monthSelect" onchange="onMonthChange()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800"></select>
+          <div id="weekSelectWrap" class="flex items-center gap-1.5">
+            <span class="text-xs text-slate-500">Settimana:</span>
+            <select id="weekSelect" onchange="render()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800"></select>
+          </div>
+          <button onclick="stepPeriod(1)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs hover:bg-slate-50" title="Successivo">▶</button>
+          <button onclick="goToday()" class="px-2.5 py-1.5 rounded-lg border border-teal-200 bg-teal-50 text-teal-800 text-xs font-semibold hover:bg-teal-100">Settimana Corrente</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="ownerFilter" onchange="render()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800"></select>
+          <select id="statusFilter" onchange="render()" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800">
+            <option value="Tutti">Stato: Tutti</option>
+            <option value="Completato">Completato</option>
+            <option value="In corso">In corso</option>
+            <option value="Da fare">Da fare</option>
+            <option value="Annullato">Annullato</option>
+          </select>
+          <input id="searchInput" oninput="render()" type="text" placeholder="Cerca attività o note..." class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs w-44 sm:w-52" />
+        </div>
+      </div>
+
+      <div id="categoryPills" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-xs"></div>
+    </section>
+
+    <!-- Calendar Grid -->
+    <main id="calendarContainer" class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm"></main>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalBackdrop" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50" onclick="if(event.target===this) closeModal()">
+    <div class="bg-white border border-slate-200 rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-start justify-between gap-2">
+        <h2 id="modalTitle" class="text-base font-bold text-slate-900">Dettaglio Impegno</h2>
+        <button onclick="closeModal()" class="text-xs text-slate-400 hover:text-slate-700 px-2 py-1">✕</button>
+      </div>
+      <div id="modalBody" class="space-y-3 text-xs"></div>
+      <div id="modalFooter" class="flex justify-end gap-2 pt-2 border-t border-slate-100"></div>
+    </div>
+  </div>
+
+  <script>
+    const MONTH_NAMES = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+    const DAY_NAMES = ["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"];
+    const DAY_SHORT = ["Lun","Mar","Mer","Gio","Ven","Sab","Dom"];
+
+    const TYPE_META = {
+      "Appuntamento":       { color: "#0284c7", dot: "bg-sky-600" },
+      "Visita Medica":      { color: "#dc2626", dot: "bg-red-600" },
+      "Lavoro":             { color: "#0f766e", dot: "bg-teal-700" },
+      "Personale/Famiglia": { color: "#9333ea", dot: "bg-purple-600" },
+      "Sport/Benessere":    { color: "#16a34a", dot: "bg-green-600" },
+      "Altro":              { color: "#64748b", dot: "bg-slate-500" },
+    };
+
+    const OWNER_COLORS = [
+      "bg-teal-50 text-teal-800 border-teal-200",
+      "bg-rose-50 text-rose-800 border-rose-200",
+      "bg-indigo-50 text-indigo-800 border-indigo-200",
+      "bg-amber-50 text-amber-800 border-amber-200",
+    ];
+
+    let events = [];
+    let people = ["Diego", "Ambra"];
+    let types = Object.keys(TYPE_META);
+    let viewMode = "week";
+    let activeType = "Tutte";
+
+    function toISO(dt) {
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+
+    function parseISO(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function fmtDDMM(dt) {
+      return `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function getMonday(dt) {
+      const copy = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+      const day = copy.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      copy.setDate(copy.getDate() + diff);
+      return copy;
+    }
+
+    const TODAY = toISO(new Date());
+    document.getElementById("todayBadge").textContent = `Oggi: ${TODAY.split("-").reverse().join("/")}`;
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = `fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg shadow-lg text-xs font-semibold text-white ${isError ? "bg-red-600" : "bg-teal-700"}`;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3500);
+    }
+
+    function computeStatus(ev) {
+      if (ev.manualStatus) return ev.manualStatus;
+      if (ev.date < TODAY) return "Completato";
+      if (ev.date === TODAY) return "In corso";
+      return "Da fare";
+    }
+
+    function ownerBadge(owner) {
+      if (!owner) return "";
+      const idx = Math.max(0, people.indexOf(owner)) % OWNER_COLORS.length;
+      return `<span class="px-2 py-0.5 rounded-full text-xs font-semibold border ${OWNER_COLORS[idx]}">${owner}</span>`;
+    }
+
+    function statusBadge(st) {
+      const map = {
+        "Completato": "bg-emerald-50 text-emerald-700 border border-emerald-200",
+        "In corso":   "bg-amber-50 text-amber-700 border border-amber-200",
+        "Da fare":    "bg-blue-50 text-blue-700 border border-blue-200",
+        "Annullato":  "bg-red-50 text-red-700 border border-red-200 line-through"
+      };
+      return `<span class="text-xs px-1.5 py-0.5 rounded font-medium ${map[st] || ""}">${st}</span>`;
+    }
+
+    function populateMonths() {
+      const sel = document.getElementById("monthSelect");
+      const prev = sel.value;
+      const ymSet = new Set([TODAY.slice(0, 7)]);
+      // Add current month +/- 2 months plus all months in events
+      const now = new Date();
+      for (let off = -1; off <= 3; off++) {
+        const d = new Date(now.getFullYear(), now.getMonth() + off, 1);
+        ymSet.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+      }
+      events.forEach(e => { if (e.date) ymSet.add(e.date.slice(0, 7)); });
+
+      const sorted = [...ymSet].sort();
+      sel.innerHTML = sorted.map(ym => {
+        const [y, m] = ym.split("-").map(Number);
+        return `<option value="${ym}">${MONTH_NAMES[m - 1]} ${y}</option>`;
+      }).join("");
+
+      if (prev && sorted.includes(prev)) sel.value = prev;
+      else sel.value = TODAY.slice(0, 7);
+    }
+
+    function populateWeeksForMonth(ym) {
+      const [y, m] = ym.split("-").map(Number);
+      const firstDay = new Date(y, m - 1, 1);
+      const lastDay = new Date(y, m, 0);
+      let cur = getMonday(firstDay);
+      const sel = document.getElementById("weekSelect");
+      const prevVal = sel.value;
+      sel.innerHTML = "";
+
+      while (cur <= lastDay) {
+        const sun = new Date(cur);
+        sun.setDate(sun.getDate() + 6);
+        const opt = document.createElement("option");
+        opt.value = toISO(cur);
+        opt.textContent = `${fmtDDMM(cur)} - ${fmtDDMM(sun)}`;
+        sel.appendChild(opt);
+        cur.setDate(cur.getDate() + 7);
+      }
+
+      const todayMon = toISO(getMonday(parseISO(TODAY)));
+      if ([...sel.options].some(o => o.value === prevVal)) sel.value = prevVal;
+      else if ([...sel.options].some(o => o.value === todayMon)) sel.value = todayMon;
+    }
+
+    function populateOwners() {
+      const sel = document.getElementById("ownerFilter");
+      const prev = sel.value || "Tutti";
+      sel.innerHTML = `<option value="Tutti">In carico a: Tutti</option>` +
+        people.map(p => `<option value="${p}">${p}</option>`).join("");
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function renderCategoryPills() {
+      const container = document.getElementById("categoryPills");
+      const allTypes = ["Tutte", ...types];
+      container.innerHTML = allTypes.map(t => {
+        const isActive = activeType === t;
+        const meta = TYPE_META[t];
+        const dot = meta ? `<span class="w-2 h-2 rounded-full ${meta.dot}"></span>` : "";
+        const cls = isActive
+          ? "bg-teal-700 text-white border-transparent"
+          : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100";
+        return `<button onclick="activeType='${t}'; renderCategoryPills(); render();" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-medium transition-colors ${cls}">${dot}${t}</button>`;
+      }).join("");
+    }
+
+    function setView(mode) {
+      viewMode = mode;
+      const bw = document.getElementById("btnViewWeek");
+      const bm = document.getElementById("btnViewMonth");
+      const activeCls = "bg-white text-slate-900 shadow-sm";
+      const idleCls = "text-slate-600 hover:text-slate-900";
+      bw.className = `px-3 py-1.5 rounded-md font-medium transition-colors ${mode === "week" ? activeCls : idleCls}`;
+      bm.className = `px-3 py-1.5 rounded-md font-medium transition-colors ${mode === "month" ? activeCls : idleCls}`;
+      document.getElementById("weekSelectWrap").style.display = mode === "week" ? "flex" : "none";
+      render();
+    }
+
+    function onMonthChange() {
+      populateWeeksForMonth(document.getElementById("monthSelect").value);
+      render();
+    }
+
+    function stepPeriod(dir) {
+      if (viewMode === "week") {
+        const sel = document.getElementById("weekSelect");
+        const idx = sel.selectedIndex + dir;
+        if (idx >= 0 && idx < sel.options.length) {
+          sel.selectedIndex = idx;
+          render();
+        } else {
+          const ms = document.getElementById("monthSelect");
+          const mIdx = ms.selectedIndex + dir;
+          if (mIdx >= 0 && mIdx < ms.options.length) {
+            ms.selectedIndex = mIdx;
+            populateWeeksForMonth(ms.value);
+            sel.selectedIndex = dir > 0 ? 0 : sel.options.length - 1;
+            render();
+          }
+        }
+      } else {
+        const ms = document.getElementById("monthSelect");
+        const mIdx = ms.selectedIndex + dir;
+        if (mIdx >= 0 && mIdx < ms.options.length) {
+          ms.selectedIndex = mIdx;
+          populateWeeksForMonth(ms.value);
+          render();
+        }
+      }
+    }
+
+    function goToday() {
+      document.getElementById("monthSelect").value = TODAY.slice(0, 7);
+      populateWeeksForMonth(TODAY.slice(0, 7));
+      document.getElementById("weekSelect").value = toISO(getMonday(parseISO(TODAY)));
+      render();
+    }
+
+    function filteredEvents(startISO, endISO) {
+      const stFilter = document.getElementById("statusFilter").value;
+      const ownFilter = document.getElementById("ownerFilter").value;
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      return events
+        .filter(ev => ev.date >= startISO && ev.date <= endISO)
+        .filter(ev => activeType === "Tutte" || ev.type === activeType)
+        .filter(ev => ownFilter === "Tutti" || ev.owner === ownFilter)
+        .filter(ev => stFilter === "Tutti" || computeStatus(ev) === stFilter)
+        .filter(ev => !q || ev.title.toLowerCase().includes(q) || ev.owner.toLowerCase().includes(q) || ev.note.toLowerCase().includes(q))
+        .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    }
+
+    function updateKPIs(list) {
+      const total = list.length;
+      const done = list.filter(e => computeStatus(e) === "Completato").length;
+      const prog = list.filter(e => computeStatus(e) === "In corso").length;
+      const todo = list.filter(e => computeStatus(e) === "Da fare").length;
+      const canc = list.filter(e => computeStatus(e) === "Annullato").length;
+      const denom = total - canc;
+      const pct = denom > 0 ? Math.round((done / denom) * 100) : 0;
+
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiDone").textContent = done;
+      document.getElementById("kpiProgress").textContent = prog;
+      document.getElementById("kpiTodo").textContent = todo;
+      document.getElementById("kpiPct").textContent = `${pct}%`;
+      document.getElementById("kpiBar").style.width = `${pct}%`;
+    }
+
+    function render() {
+      const container = document.getElementById("calendarContainer");
+      if (viewMode === "week") {
+        const monISO = document.getElementById("weekSelect").value;
+        if (!monISO) return;
+        const mon = parseISO(monISO);
+        const sun = new Date(mon);
+        sun.setDate(sun.getDate() + 6);
+        const list = filteredEvents(toISO(mon), toISO(sun));
+        updateKPIs(list);
+
+        let colsHtml = "";
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(mon);
+          d.setDate(d.getDate() + i);
+          const iso = toISO(d);
+          const isToday = iso === TODAY;
+          const dayEvs = list.filter(e => e.date === iso);
+
+          const cards = dayEvs.length
+            ? dayEvs.map(ev => {
+                const st = computeStatus(ev);
+                const meta = TYPE_META[ev.type] || TYPE_META["Altro"];
+                return `
+                  <div onclick="openDetailModal(${ev.row})" class="cursor-pointer rounded-lg border border-slate-200 bg-white p-2.5 hover:border-teal-500 hover:shadow-sm transition-all space-y-1.5 ${st === 'Annullato' ? 'opacity-60' : ''}" style="border-left: 4px solid ${meta.color};">
+                    <div class="flex items-center justify-between gap-1 text-xs">
+                      <span class="font-bold tabular-nums text-slate-800">${ev.time}</span>
+                      ${statusBadge(st)}
+                    </div>
+                    <div class="text-xs font-semibold leading-snug text-slate-900 ${st === 'Annullato' ? 'line-through' : ''}">${ev.title}</div>
+                    <div class="flex items-center justify-between gap-1 text-xs text-slate-500">
+                      <span class="truncate">${ev.type}</span>
+                      ${ownerBadge(ev.owner)}
+                    </div>
+                  </div>
+                `;
+              }).join("")
+            : `<div class="h-full min-h-[120px] flex items-center justify-center text-xs text-slate-400 italic">Nessun impegno</div>`;
+
+          colsHtml += `
+            <div class="flex flex-col border-b sm:border-b-0 sm:border-r last:border-r-0 border-slate-200 min-w-0 ${isToday ? 'bg-teal-50/40' : 'bg-slate-50/40'}">
+              <div class="px-3 py-2.5 border-b border-slate-200 flex items-center justify-between ${isToday ? 'bg-teal-700 text-white' : 'bg-slate-100/80 text-slate-800'}">
+                <div>
+                  <div class="text-xs font-bold">${DAY_NAMES[i]}</div>
+                  <div class="text-xs opacity-85">${fmtDDMM(d)}</div>
+                </div>
+                ${isToday ? '<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-white text-teal-800">OGGI</span>' : `<span class="text-xs opacity-75">${dayEvs.length}</span>`}
+              </div>
+              <div class="p-2.5 space-y-2 flex-1 min-h-[280px] cal-box-scroll">${cards}</div>
+            </div>
+          `;
+        }
+        container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7">${colsHtml}</div>`;
+      } else {
+        const ym = document.getElementById("monthSelect").value;
+        const [y, m] = ym.split("-").map(Number);
+        const firstDay = new Date(y, m - 1, 1);
+        const lastDay = new Date(y, m, 0);
+        const gridStart = getMonday(firstDay);
+        const gridEnd = new Date(lastDay);
+        const endDay = gridEnd.getDay();
+        if (endDay !== 0) gridEnd.setDate(gridEnd.getDate() + (7 - endDay));
+
+        const monthList = filteredEvents(toISO(firstDay), toISO(lastDay));
+        updateKPIs(monthList);
+        const allGridEvents = filteredEvents(toISO(gridStart), toISO(gridEnd));
+
+        let headerHtml = DAY_SHORT.map(d => `<div class="py-2 text-center text-xs font-bold border-b border-r last:border-r-0 border-slate-200 bg-slate-100 text-slate-700">${d}</div>`).join("");
+        let cellsHtml = "";
+        const cur = new Date(gridStart);
+        while (cur <= gridEnd) {
+          const iso = toISO(cur);
+          const inMonth = cur.getMonth() === (m - 1);
+          const isToday = iso === TODAY;
+          const dayEvs = allGridEvents.filter(e => e.date === iso);
+
+          const chips = dayEvs.map(ev => {
+            const st = computeStatus(ev);
+            const meta = TYPE_META[ev.type] || TYPE_META["Altro"];
+            return `
+              <div onclick="openDetailModal(${ev.row})" class="cursor-pointer px-1.5 py-1 rounded text-xs truncate bg-white border border-slate-200 hover:border-teal-500 ${st === 'Annullato' ? 'opacity-50 line-through' : ''}" style="border-left: 3px solid ${meta.color};" title="${ev.time} - ${ev.title} (${ev.owner})">
+                <span class="font-bold tabular-nums">${ev.time}</span> · <span class="font-semibold">${ev.owner ? ev.owner[0] : ""}</span> · ${ev.title}
+              </div>
+            `;
+          }).join("");
+
+          cellsHtml += `
+            <div class="min-h-[110px] p-1.5 border-b border-r border-slate-200 flex flex-col gap-1 ${!inMonth ? 'opacity-45 bg-slate-100/60' : 'bg-white'} ${isToday ? 'ring-2 ring-inset ring-teal-600 bg-teal-50/30' : ''}">
+              <div class="flex items-center justify-between text-xs px-1">
+                <span class="font-bold ${isToday ? 'px-1.5 py-0.5 rounded bg-teal-700 text-white' : 'text-slate-700'}">${cur.getDate()}</span>
+                ${dayEvs.length ? `<span class="text-xs text-slate-400">${dayEvs.length}</span>` : ''}
+              </div>
+              <div class="space-y-1 overflow-y-auto max-h-[85px] cal-box-scroll">${chips}</div>
+            </div>
+          `;
+          cur.setDate(cur.getDate() + 1);
+        }
+
+        container.innerHTML = `
+          <div class="overflow-x-auto">
+            <div class="min-w-[680px]">
+              <div class="grid grid-cols-7">${headerHtml}</div>
+              <div class="grid grid-cols-7">${cellsHtml}</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function openDetailModal(rowId) {
+      const ev = events.find(e => e.row === rowId);
+      if (!ev) return;
+      const st = computeStatus(ev);
+      document.getElementById("modalTitle").textContent = ev.title;
+      document.getElementById("modalBody").innerHTML = `
+        <div class="grid grid-cols-2 gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200">
+          <div><span class="text-slate-500">Data:</span> <span class="font-semibold">${ev.date.split("-").reverse().join("/")}</span></div>
+          <div><span class="text-slate-500">Ora:</span> <span class="font-semibold">${ev.time}</span></div>
+          <div><span class="text-slate-500">Tipologia:</span> <span class="font-semibold">${ev.type}</span></div>
+          <div><span class="text-slate-500">In carico a:</span> ${ownerBadge(ev.owner)}</div>
+          <div class="col-span-2"><span class="text-slate-500">Stato attuale:</span> ${statusBadge(st)}</div>
+        </div>
+        <div>
+          <label class="block text-slate-500 mb-1">Note:</label>
+          <input id="modalNoteInput" type="text" value="${ev.note.replace(/"/g, '&quot;')}" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <div>
+            <label class="block text-slate-500 mb-1">In carico a:</label>
+            <select id="modalOwnerSelect" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+              ${people.map(p => `<option value="${p}" ${ev.owner === p ? "selected" : ""}>${p}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Stato Manuale:</label>
+            <select id="modalStatusSelect" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+              <option value="" ${ev.manualStatus === "" ? "selected" : ""}>Automatico (da data)</option>
+              <option value="Completato" ${ev.manualStatus === "Completato" ? "selected" : ""}>Completato</option>
+              <option value="In corso" ${ev.manualStatus === "In corso" ? "selected" : ""}>In corso</option>
+              <option value="Da fare" ${ev.manualStatus === "Da fare" ? "selected" : ""}>Da fare</option>
+              <option value="Annullato" ${ev.manualStatus === "Annullato" ? "selected" : ""}>Annullato</option>
+            </select>
+          </div>
+        </div>
+      `;
+      document.getElementById("modalFooter").innerHTML = `
+        <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs">Chiudi</button>
+        <button onclick="saveEventChanges(${ev.row})" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800">Salva su Excel</button>
+      `;
+      showModal();
+    }
+
+    async function saveEventChanges(rowId) {
+      const owner = document.getElementById("modalOwnerSelect").value;
+      const manualStatus = document.getElementById("modalStatusSelect").value;
+      const note = document.getElementById("modalNoteInput").value;
+      try {
+        const res = await fetch("/api/events/update", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ row: rowId, owner, manualStatus, note })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Errore salvataggio");
+        closeModal();
+        showToast("Impegno aggiornato su Excel");
+        await loadData(false);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function openNewModal() {
+      document.getElementById("modalTitle").textContent = "Nuovo Impegno";
+      document.getElementById("modalBody").innerHTML = `
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-slate-500 mb-1">Attività / Impegno</label>
+            <input id="newTitle" type="text" placeholder="Es. Visita medica / Riunione" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-slate-500 mb-1">Data</label>
+              <input id="newDate" type="date" value="${TODAY}" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-1">Ora</label>
+              <input id="newTime" type="time" value="10:00" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-slate-500 mb-1">Tipologia</label>
+              <select id="newType" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+                ${types.map(t => `<option value="${t}">${t}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-1">In carico a</label>
+              <select id="newOwner" class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+                ${people.map(p => `<option value="${p}">${p}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-500 mb-1">Note</label>
+            <input id="newNote" type="text" placeholder="Dettagli aggiuntivi..." class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+      `;
+      document.getElementById("modalFooter").innerHTML = `
+        <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs">Annulla</button>
+        <button onclick="createNewEvent()" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800">Salva su Excel</button>
+      `;
+      showModal();
+    }
+
+    async function createNewEvent() {
+      const title = document.getElementById("newTitle").value.trim();
+      if (!title) return;
+      const payload = {
+        date: document.getElementById("newDate").value || TODAY,
+        time: document.getElementById("newTime").value || "09:00",
+        type: document.getElementById("newType").value,
+        title,
+        owner: document.getElementById("newOwner").value,
+        note: document.getElementById("newNote").value.trim()
+      };
+      try {
+        const res = await fetch("/api/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Errore salvataggio");
+        closeModal();
+        showToast("Nuovo impegno salvato su Excel");
+        await loadData(false);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function showModal() {
+      const m = document.getElementById("modalBackdrop");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeModal() {
+      const m = document.getElementById("modalBackdrop");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    async function loadData(resetToCurrentWeek = true) {
+      try {
+        const res = await fetch("/api/data");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Errore caricamento Excel");
+        events = data.events || [];
+        if (data.people && data.people.length) people = data.people;
+        if (data.types && data.types.length) types = data.types;
+
+        populateMonths();
+        if (resetToCurrentWeek) {
+          document.getElementById("monthSelect").value = TODAY.slice(0, 7);
+          populateWeeksForMonth(TODAY.slice(0, 7));
+          document.getElementById("weekSelect").value = toISO(getMonday(parseISO(TODAY)));
+        } else {
+          populateWeeksForMonth(document.getElementById("monthSelect").value);
+        }
+        populateOwners();
+        renderCategoryPills();
+        setView(viewMode);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    loadData(true);
+  </script>
+</body>
+</html>

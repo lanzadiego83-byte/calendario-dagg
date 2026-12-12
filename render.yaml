@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: calendario-dagg
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python calendario_dagg_server.py --no-browser
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
